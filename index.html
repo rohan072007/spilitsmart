@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitSmart – Monthly Money Planner</title>
+  <meta name="description" content="SplitSmart helps you intelligently divide your salary into savings, investments, essentials, and fun — so you always know where your money goes." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ====== HEADER ====== -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-icon">💰</span>
+      <span class="logo-text">SplitSmart</span>
+    </div>
+    <nav class="header-nav">
+      <button class="nav-btn active" id="nav-planner" onclick="showPage('planner')">Planner</button>
+      <button class="nav-btn" id="nav-tracker" onclick="showPage('tracker')">Tracker</button>
+      <button class="nav-btn" id="nav-insights" onclick="showPage('insights')">Insights</button>
+    </nav>
+    <div class="header-actions">
+      <button class="btn-icon" id="theme-toggle" title="Toggle theme" onclick="toggleTheme()">🌙</button>
+    </div>
+  </div>
+</header>
+
+<!-- ====== PLANNER PAGE ====== -->
+<main id="page-planner" class="page active">
+
+  <!-- Hero Input Section -->
+  <section class="hero-section">
+    <div class="hero-content">
+      <h1 class="hero-title">Plan Your Money, <span class="gradient-text">Own Your Month</span></h1>
+      <p class="hero-sub">Enter your income and let SplitSmart build you a smart, personalised budget in seconds.</p>
+    </div>
+
+    <div class="input-card glass-card">
+      <h2 class="card-title">📊 Monthly Setup</h2>
+
+      <div class="form-grid">
+        <!-- Income -->
+        <div class="form-group full-width">
+          <label for="income">Monthly Salary / Income</label>
+          <div class="input-wrap">
+            <span class="currency-symbol" id="currency-symbol">₹</span>
+            <input type="number" id="income" placeholder="e.g. 80000" min="0" />
+          </div>
+        </div>
+
+        <!-- Currency -->
+        <div class="form-group">
+          <label for="currency">Currency</label>
+          <select id="currency" onchange="updateCurrency()">
+            <option value="₹">₹ INR</option>
+            <option value="$">$ USD</option>
+            <option value="€">€ EUR</option>
+            <option value="£">£ GBP</option>
+          </select>
+        </div>
+
+        <!-- Risk Profile -->
+        <div class="form-group">
+          <label for="risk">Investment Risk Profile</label>
+          <select id="risk">
+            <option value="conservative">Conservative (Safe)</option>
+            <option value="moderate" selected>Moderate (Balanced)</option>
+            <option value="aggressive">Aggressive (Growth)</option>
+          </select>
+        </div>
+
+        <!-- Fixed Expenses -->
+        <div class="form-group">
+          <label for="rent">Rent / EMI / Fixed Bills</label>
+          <div class="input-wrap">
+            <span class="currency-symbol">₹</span>
+            <input type="number" id="rent" placeholder="e.g. 15000" min="0" value="0" />
+          </div>
+        </div>
+
+        <!-- Dependents -->
+        <div class="form-group">
+          <label for="dependents">Number of Dependents</label>
+          <select id="dependents">
+            <option value="0">None (Just me)</option>
+            <option value="1">1 person</option>
+            <option value="2">2 people</option>
+            <option value="3">3 people</option>
+            <option value="4+">4 or more</option>
+          </select>
+        </div>
+
+        <!-- Priority -->
+        <div class="form-group full-width">
+          <label>Spending Priority</label>
+          <div class="priority-chips">
+            <button class="chip active" data-priority="savings" onclick="togglePriority(this)">💰 Savings First</button>
+            <button class="chip" data-priority="investments" onclick="togglePriority(this)">📈 Investment Focused</button>
+            <button class="chip" data-priority="experiences" onclick="togglePriority(this)">🎉 Life Experiences</button>
+            <button class="chip" data-priority="balanced" onclick="togglePriority(this)">⚖️ Balanced</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="generate-btn" onclick="generateBudget()">
+        <span>✨ Generate My Budget</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Budget Results -->
+  <section id="results-section" class="results-section hidden">
+
+    <!-- Summary Banner -->
+    <div id="summary-banner" class="summary-banner glass-card">
+      <div class="summary-stat">
+        <span class="stat-label">Monthly Income</span>
+        <span class="stat-value" id="stat-income">—</span>
+      </div>
+      <div class="summary-stat">
+        <span class="stat-label">Total Allocated</span>
+        <span class="stat-value" id="stat-allocated">—</span>
+      </div>
+      <div class="summary-stat highlight-green">
+        <span class="stat-label">Unallocated</span>
+        <span class="stat-value" id="stat-remaining">—</span>
+      </div>
+      <div class="summary-stat highlight-blue">
+        <span class="stat-label">Savings Rate</span>
+        <span class="stat-value" id="stat-savings-rate">—</span>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-row">
+      <div class="chart-card glass-card">
+        <h3 class="card-title">Allocation Overview</h3>
+        <div class="donut-wrap">
+          <canvas id="donut-chart"></canvas>
+          <div class="donut-center" id="donut-label">
+            <span class="donut-pct" id="donut-savings-pct">0%</span>
+            <span class="donut-sub">saved</span>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card glass-card">
+        <h3 class="card-title">Category Breakdown</h3>
+        <canvas id="bar-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- Alert Bar -->
+    <div id="alert-bar" class="alert-bar hidden"></div>
+
+    <!-- Category Cards -->
+    <div class="categories-header">
+      <h2 class="section-title">Budget Categories</h2>
+      <p class="section-sub">Drag sliders to adjust. Remaining budget updates in real-time.</p>
+    </div>
+
+    <div id="categories-grid" class="categories-grid"></div>
+
+    <!-- Recommendations -->
+    <div id="recommendations" class="recommendations-section glass-card">
+      <h3 class="card-title">💡 Smart Recommendations</h3>
+      <div id="rec-content" class="rec-grid"></div>
+    </div>
+
+    <!-- Save Month Button -->
+    <div class="save-row">
+      <button class="btn-secondary" onclick="saveMonth()">💾 Save This Month's Budget</button>
+    </div>
+
+  </section>
+</main>
+
+<!-- ====== TRACKER PAGE ====== -->
+<main id="page-tracker" class="page hidden">
+  <section class="page-section">
+    <h2 class="section-title">📅 Monthly Tracker</h2>
+    <p class="section-sub">Log your actual spending and compare with your budget.</p>
+
+    <div id="tracker-content">
+      <div class="empty-state">
+        <span class="empty-icon">📭</span>
+        <p>No saved budgets yet. Generate a budget on the Planner tab first, then save it.</p>
+        <button class="btn-primary" onclick="showPage('planner')">Go to Planner →</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ====== INSIGHTS PAGE ====== -->
+<main id="page-insights" class="page hidden">
+  <section class="page-section">
+    <h2 class="section-title">📈 Spending Insights</h2>
+    <p class="section-sub">Your trends and financial health score over time.</p>
+
+    <div id="insights-content">
+      <div class="empty-state">
+        <span class="empty-icon">🔍</span>
+        <p>Start saving monthly budgets to see your spending trends and insights here.</p>
+        <button class="btn-primary" onclick="showPage('planner')">Get Started →</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ====== SPEND LOG MODAL ====== -->
+<div id="spend-modal" class="modal-overlay hidden" onclick="closeModal(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeSpendModal()">✕</button>
+    <h3 id="modal-title" class="modal-heading">Log Spending</h3>
+    <p id="modal-sub" class="modal-sub"></p>
+
+    <div class="form-group" style="margin-top:1.5rem">
+      <label>Amount Spent</label>
+      <div class="input-wrap">
+        <span class="currency-symbol" id="modal-currency">₹</span>
+        <input type="number" id="modal-amount" placeholder="0" min="0" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Note (optional)</label>
+      <input type="text" id="modal-note" placeholder="e.g. grocery run, movie ticket..." />
+    </div>
+    <button class="btn-primary" style="margin-top:1rem;width:100%" onclick="logSpend()">Log Spend</button>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <p>SplitSmart — Your personal money mentor. Built with ❤️ for smarter spending.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
